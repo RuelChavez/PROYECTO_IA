@@ -20,14 +20,15 @@ from fastapi.responses import FileResponse, JSONResponse
 MAX_CUERPO = 2 * 1024 * 1024            # 2 MB: 256 casos pesan ~0,2 MB
 HOSTS_OK = {"127.0.0.1", "localhost"}
 RUTAS_API = {("GET", "salud"), ("POST", "predecir"), ("POST", "predecir_lote")}
-CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
-       "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--modelo", default="http://127.0.0.1:8000")
 ap.add_argument("--puerto", type=int, default=8080)
 args = ap.parse_args()
 AQUI = pathlib.Path(__file__).resolve().parent
+_m = urlparse(args.modelo)
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+       f"connect-src 'self' {_m.scheme}://{_m.netloc}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 # Lista cerrada de archivos públicos
 PUBLICOS = {"/": (AQUI / "index.html", "text/html; charset=utf-8"),

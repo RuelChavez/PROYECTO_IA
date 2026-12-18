@@ -3,7 +3,7 @@
    Seguridad: sin librerías externas, sin innerHTML con datos del usuario (solo textContent / DOM),
    validación estricta del CSV y de las respuestas del modelo, tiempos de espera en toda petición. */
 (() => {
-  const CFG = { API: '/api', MAX_BYTES: 5 * 1024 * 1024, MAX_DIAS: 20000, MIN_DIAS: 29,
+  const CFG = { API: 'api', CANDIDATOS: ['api', 'http://127.0.0.1:8000', 'http://localhost:8000'], MAX_BYTES: 5 * 1024 * 1024, MAX_DIAS: 20000, MIN_DIAS: 29,
                 VENTANA: 28, LOTE: 256, TIMEOUT_MS: 20000, MAX_FILAS_TABLA: 120 };
   const REQ = ['fecha', 'demanda_m3', 'temp_c', 'lluvia_mm', 'feriado'];
   const DIA = 86400000;
@@ -143,7 +143,7 @@
   async function cargarEjemplo() {
     const nombre = $('selEjemplo').value;
     try {
-      const r = await conTimeout('/ejemplos/' + encodeURIComponent(nombre));
+      const r = await conTimeout('ejemplos/' + encodeURIComponent(nombre));
       if (!r.ok) throw new Error('HTTP ' + r.status);
       usarDatos(await r.text(), nombre);
     } catch (e) { mensaje('msgDatos', 'err', 'No se pudo cargar el ejemplo. Abre la página con servidor_web.py (http://127.0.0.1:8080).'); }
@@ -165,28 +165,31 @@
   async function salud() {
     const dot = $('dot'), txt = $('pillTxt');
     if (estado.modo === 'demo') { dot.className = 'dot demo'; txt.textContent = 'Modo demostración (no es la GRU)'; return; }
-    dot.className = 'dot'; txt.textContent = 'Comprobando modelo…';
-    try {
-      const r = await conTimeout(CFG.API + '/salud'); if (!r.ok) throw new Error();
-      const j = await r.json(); estado.conectado = true;
-      dot.className = 'dot ok';
-      txt.textContent = 'Modelo conectado' + (typeof (j.version || j.modelo) === 'string' ? ' · ' + (j.version || j.modelo).slice(0, 12) : '');
-      $('avisoModo').hidden = true;
-    } catch (_) {
-      estado.conectado = false; dot.className = 'dot mal'; txt.textContent = 'Sin conexión con el modelo';
-      const a = $('avisoModo'); a.hidden = false; a.className = 'banner warn'; vaciar(a);
-      a.append('El modelo no responde en el puerto 8000. Inicia el servicio (Docker o uvicorn) o prueba la página con el ', h('b', { text: 'modo demostración' }), '. ',
-               h('button', { type: 'button', class: 'sec', id: 'btnIrDemo' }, 'Activar demostración'));
-      $('btnIrDemo').addEventListener('click', () => cambiarModo('demo'));
+    dot.className = 'dot'; txt.textContent = 'Buscando el modelo…';
+    estado.conectado = false;
+    for (const c of (location.protocol === 'https:' ? CFG.CANDIDATOS.slice(1) : CFG.CANDIDATOS)) {                 // 1) puente del servidor (misma página)  2) modelo directo en tu PC
+      try {
+        const r = await conTimeout(c + '/salud'); if (!r.ok) continue;
+        const j = await r.json(); CFG.API = c; estado.conectado = true;
+        dot.className = 'dot ok';
+        txt.textContent = 'Modelo conectado' + (typeof (j.version || j.modelo) === 'string' ? ' · ' + (j.version || j.modelo).slice(0, 12) : '') + (c === 'api' ? '' : ' (directo)');
+        $('avisoModo').hidden = true; refrescarBotones(); return;
+      } catch (_) { /* probar el siguiente */ }
     }
+    dot.className = 'dot mal'; txt.textContent = 'Sin conexión con el modelo';
+    if (location.protocol === 'https:') { cambiarModo('demo', true); return; }   // página alojada (GitHub Pages): demostración
+    const a = $('avisoModo'); a.hidden = false; a.className = 'banner warn'; vaciar(a);
+    a.append('El modelo no responde en el puerto 8000. Inicia el servicio (Docker o uvicorn) o prueba la página con el ', h('b', { text: 'modo demostración' }), '. ',
+             h('button', { type: 'button', class: 'sec', id: 'btnIrDemo' }, 'Activar demostración'));
+    $('btnIrDemo').addEventListener('click', () => cambiarModo('demo'));
     refrescarBotones();
   }
-  function cambiarModo(m) {
+  function cambiarModo(m, auto) {
     estado.modo = m;
     $('modoApi').classList.toggle('activo', m === 'api'); $('modoDemo').classList.toggle('activo', m === 'demo');
     $('modoApi').setAttribute('aria-pressed', String(m === 'api')); $('modoDemo').setAttribute('aria-pressed', String(m === 'demo'));
     const a = $('avisoModo');
-    if (m === 'demo') { a.hidden = false; a.className = 'banner info'; a.textContent = 'Modo demostración: usa un predictor sencillo local (mezcla del mismo día de la semana y de ayer) para probar la página sin el modelo. No representa a la GRU.'; }
+    if (m === 'demo') { a.hidden = false; a.className = 'banner info'; a.textContent = (auto ? 'Página alojada sin modelo conectado: se activó el modo demostración. ' : 'Modo demostración: ') + 'usa un predictor sencillo local (mezcla del mismo día de la semana y de ayer) para probar la página sin el modelo. No representa a la GRU. Para usar tu modelo real, corre el servicio en http://127.0.0.1:8000 con CORS activado (ver README) y pulsa «Modelo real (API)».'; }
     else a.hidden = true;
     salud();
   }
@@ -388,7 +391,7 @@
   drop.addEventListener('drop', (e) => leerArchivo(e.dataTransfer.files[0]));
   window.addEventListener('dragover', (e) => e.preventDefault()); window.addEventListener('drop', (e) => e.preventDefault());
   $('btnEjemplo').addEventListener('click', cargarEjemplo);
-  $('selEjemplo').addEventListener('change', () => { $('lnkEjemplo').href = '/ejemplos/' + encodeURIComponent($('selEjemplo').value); });
+  $('selEjemplo').addEventListener('change', () => { $('lnkEjemplo').href = 'ejemplos/' + encodeURIComponent($('selEjemplo').value); });
   $('formPron').addEventListener('submit', pronosticar);
   $('formBack').addEventListener('submit', retroprueba);
   $('btnCsv').addEventListener('click', descargarCsv);

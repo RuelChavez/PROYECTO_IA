@@ -1,996 +1,125 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="dark">
+<html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AquaForecast AI · Sector B, Chilca</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --bg-elev: #111827;
-      --card: #151e31;
-      --card-hover: #1a253b;
-      --ink: #f1f5f9;
-      --mute: #94a3b8;
-      --line: #243047;
-      --primary: #38bdf8;
-      --primary-dark: #0284c7;
-      --primary-glow: rgba(56, 189, 248, 0.16);
-      --accent: #f59e0b;
-      --success: #10b981;
-      --success-bg: rgba(16, 185, 129, 0.12);
-      --danger: #f43f5e;
-      --danger-bg: rgba(244, 63, 94, 0.12);
-      --info-bg: rgba(56, 189, 248, 0.12);
-      --radius: 14px;
-      --shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.45);
-    }
-    [data-theme="light"] {
-      --bg: #f1f5f9;
-      --bg-elev: #ffffff;
-      --card: #ffffff;
-      --card-hover: #f8fafc;
-      --ink: #0f172a;
-      --mute: #64748b;
-      --line: #e2e8f0;
-      --primary: #0284c7;
-      --primary-dark: #0369a1;
-      --primary-glow: rgba(2, 132, 199, 0.12);
-      --shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.12);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      min-height: 100vh;
-      line-height: 1.5;
-      transition: background 0.25s, color 0.25s;
-    }
-
-    /* Layout */
-    .app {
-      display: grid;
-      grid-template-columns: 260px 1fr;
-      min-height: 100vh;
-    }
-    @media (max-width: 960px) {
-      .app { grid-template-columns: 1fr; }
-      .sidebar { position: static; border-right: none; border-bottom: 1px solid var(--line); }
-    }
-
-    /* Sidebar */
-    .sidebar {
-      background: var(--bg-elev);
-      border-right: 1px solid var(--line);
-      padding: 24px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
-      position: sticky;
-      top: 0;
-      height: 100vh;
-    }
-    @media (max-width: 960px) { .sidebar { height: auto; } }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 6px;
-    }
-    .brand-icon {
-      width: 40px; height: 40px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #0284c7, #38bdf8);
-      display: grid; place-items: center;
-      font-size: 1.25rem;
-      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
-    }
-    .brand h1 { font-size: 1rem; font-weight: 700; letter-spacing: -0.02em; }
-    .brand span { font-size: 0.72rem; color: var(--mute); display: block; }
-
-    .nav { display: flex; flex-direction: column; gap: 6px; }
-    .nav button {
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--mute);
-      padding: 10px 12px;
-      border-radius: 10px;
-      text-align: left;
-      font-size: 0.88rem;
-      font-weight: 500;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      transition: all 0.18s;
-      font-family: inherit;
-    }
-    .nav button:hover { background: var(--card); color: var(--ink); }
-    .nav button.active {
-      background: var(--primary-glow);
-      color: var(--primary);
-      border-color: rgba(56, 189, 248, 0.25);
-      font-weight: 600;
-    }
-
-    .status-box {
-      margin-top: auto;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .status-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.78rem;
-      color: var(--mute);
-    }
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-weight: 600;
-      color: var(--ink);
-    }
-    .dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: #64748b;
-    }
-    .dot.ok { background: var(--success); box-shadow: 0 0 8px var(--success); }
-    .dot.mal { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
-
-    /* Main Content */
-    .main {
-      padding: 28px 32px;
-      max-width: 1280px;
-      width: 100%;
-      margin: 0 auto;
-    }
-    @media (max-width: 640px) { .main { padding: 18px 14px; } }
-
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 24px;
-    }
-    .topbar h2 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
-    .topbar p { font-size: 0.88rem; color: var(--mute); margin-top: 2px; }
-    .topbar-actions { display: flex; gap: 8px; align-items: center; }
-
-    /* Tabs */
-    .tab-pane { display: none; animation: fadeIn 0.25s ease; }
-    .tab-pane.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-
-    /* Cards & Grid */
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 22px;
-      margin-bottom: 20px;
-      box-shadow: var(--shadow);
-    }
-    .card-header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    .card h3 { font-size: 1.05rem; font-weight: 600; }
-    .card .sub { font-size: 0.85rem; color: var(--mute); margin-top: 2px; }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-    .kpi {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 16px 18px;
-      position: relative;
-      overflow: hidden;
-    }
-    .kpi::before {
-      content: "";
-      position: absolute;
-      top: 0; left: 0; right: 0; height: 3px;
-      background: linear-gradient(90deg, var(--primary), transparent);
-    }
-    .kpi span { font-size: 0.78rem; color: var(--mute); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi b { display: block; font-size: 1.55rem; font-weight: 700; margin-top: 6px; letter-spacing: -0.02em; }
-
-    /* Dropzone */
-    .drop {
-      border: 2px dashed var(--line);
-      border-radius: var(--radius);
-      padding: 32px 20px;
-      text-align: center;
-      background: rgba(56, 189, 248, 0.02);
-      transition: all 0.2s;
-    }
-    .drop.sobre {
-      border-color: var(--primary);
-      background: var(--primary-glow);
-    }
-    .drop-title { font-size: 1rem; font-weight: 600; margin-bottom: 6px; }
-    .drop-sub { font-size: 0.84rem; color: var(--mute); margin-bottom: 16px; }
-    .btn-group { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-
-    /* Forms & Buttons */
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 14px;
-      align-items: end;
-    }
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 0.8rem;
-      font-weight: 500;
-      color: var(--mute);
-    }
-    input, select {
-      background: var(--bg-elev);
-      border: 1px solid var(--line);
-      color: var(--ink);
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 0.92rem;
-      font-family: inherit;
-      outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    input:focus, select:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--primary-glow);
-    }
-    .btn {
-      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 10px 18px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: transform 0.12s, opacity 0.2s, box-shadow 0.2s;
-      font-family: inherit;
-    }
-    .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(56, 189, 248, 0.28); }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn.sec {
-      background: transparent;
-      color: var(--ink);
-      border: 1px solid var(--line);
-    }
-    .btn.sec:hover:not(:disabled) { background: var(--card-hover); box-shadow: none; }
-    .btn.success {
-      background: linear-gradient(135deg, #059669, #10b981);
-    }
-    .btn.sm { padding: 6px 12px; font-size: 0.8rem; border-radius: 8px; }
-
-    /* Result Banner */
-    .forecast-hero {
-      background: linear-gradient(135deg, rgba(2, 132, 199, 0.18), rgba(56, 189, 248, 0.05));
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      border-radius: var(--radius);
-      padding: 24px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-top: 18px;
-    }
-    .forecast-val { font-size: 2.5rem; font-weight: 800; color: var(--primary); letter-spacing: -0.03em; line-height: 1.1; }
-    .forecast-meta { font-size: 0.88rem; color: var(--mute); margin-top: 4px; }
-
-    /* Charts */
-    .chart-box { position: relative; height: 340px; width: 100%; }
-
-    /* Tables */
-    .table-wrap { max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
-    th:first-child, td:first-child { text-align: left; }
-    th { background: var(--bg-elev); color: var(--mute); font-weight: 600; position: sticky; top: 0; z-index: 1; }
-    tr:hover td { background: rgba(56, 189, 248, 0.04); }
-
-    /* Messages / Alerts */
-    .msg {
-      padding: 12px 14px;
-      border-radius: 10px;
-      font-size: 0.86rem;
-      margin-top: 14px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .msg.ok { background: var(--success-bg); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.25); }
-    .msg.err { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(244, 63, 94, 0.25); }
-    .msg.info { background: var(--info-bg); color: var(--primary); border: 1px solid rgba(56, 189, 248, 0.25); }
-
-    code {
-      background: var(--bg-elev);
-      border: 1px solid var(--line);
-      padding: 2px 6px;
-      border-radius: 6px;
-      font-size: 0.82em;
-      color: var(--primary);
-    }
-    .footer-note {
-      text-align: center;
-      font-size: 0.78rem;
-      color: var(--mute);
-      margin-top: 30px;
-      padding-top: 16px;
-      border-top: 1px solid var(--line);
-    }
-  </style>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:8000 http://localhost:8000; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Pronóstico de demanda diaria de agua, Sector B Chilca (datos sintéticos)">
+<title>Demanda de agua · Sector B Chilca</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="static/estilos.css">
 </head>
 <body>
-<div class="app">
-  <!-- Sidebar -->
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-icon">💧</div>
-      <div>
-        <h1>AquaForecast AI</h1>
-        <span>Sector B · Chilca · UPLA</span>
+
+<header class="hero">
+  <div class="hero-in">
+    <div>
+      <p class="eyebrow">IA II · UPLA 2026-II · datos sintéticos</p>
+      <h1>Pronóstico de demanda de agua <span>Sector B, Chilca</span></h1>
+      <p class="lead">Sube tu base diaria, pronostica el día siguiente y comprueba qué tan bien habría acertado el modelo en los últimos días.</p>
+    </div>
+    <div class="panel-estado">
+      <div class="pill" id="pill"><span class="dot" id="dot"></span><span id="pillTxt">Comprobando…</span></div>
+      <div class="seg" role="group" aria-label="Modo de predicción">
+        <button type="button" id="modoApi" class="activo" aria-pressed="true">Modelo real (API)</button>
+        <button type="button" id="modoDemo" aria-pressed="false">Modo demostración</button>
       </div>
     </div>
+  </div>
+</header>
 
-    <nav class="nav">
-      <button class="active" data-tab="tab-datos">📊 Base de Datos</button>
-      <button data-tab="tab-pronostico">🔮 Pronóstico IA</button>
-      <button data-tab="tab-retro">📈 Retroprueba</button>
-      <button data-tab="tab-supabase">☁️ Supabase Cloud</button>
-      <button data-tab="tab-config">⚙️ Configuración</button>
-    </nav>
+<main>
+  <div id="avisoModo" class="banner info" hidden></div>
 
-    <div class="status-box">
-      <div class="status-row">
-        <span>Modelo API</span>
-        <span class="status-pill"><span class="dot" id="dotApi"></span><span id="txtApi">...</span></span>
-      </div>
-      <div class="status-row">
-        <span>Supabase</span>
-        <span class="status-pill"><span class="dot" id="dotSupa"></span><span id="txtSupa">Sin configurar</span></span>
-      </div>
-      <button class="btn sec sm" style="width:100%" onclick="verificarTodo()">↻ Verificar conexiones</button>
-    </div>
-  </aside>
+  <!-- 1 -->
+  <section class="card" aria-labelledby="t1">
+    <div class="card-cab"><span class="num">1</span><div><h2 id="t1">Cargar base de datos</h2>
+      <p class="sub">CSV con <code>fecha, demanda_m3, temp_c, lluvia_mm, feriado</code> · un registro por día · mínimo 29 días · máx. 5 MB.</p></div></div>
 
-  <!-- Main -->
-  <main class="main">
-    <div class="topbar">
-      <div>
-        <h2>Pronóstico de Demanda de Agua</h2>
-        <p>Panel analítico inteligente · Sector B, Chilca (IA II · UPLA 2026-II)</p>
-      </div>
-      <div class="topbar-actions">
-        <button class="btn sec sm" onclick="toggleTheme()" id="btnTheme">☀️ Modo Claro</button>
-      </div>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Soltar o elegir un archivo CSV">
+      <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p><b>Arrastra tu archivo .csv aquí</b> o <button type="button" class="link" id="btnElegir">elígelo en tu equipo</button></p>
+      <input type="file" id="archivo" accept=".csv,text/csv" hidden>
     </div>
 
-    <!-- TAB 1: DATOS -->
-    <section id="tab-datos" class="tab-pane active">
-      <div class="card">
-        <div class="drop" id="drop">
-          <div class="drop-title">Carga tu base de datos CSV o usa Supabase</div>
-          <div class="drop-sub">Columnas requeridas: <code>fecha, demanda_m3, temp_c, lluvia_mm, feriado</code> (mínimo 29 días)</div>
-          <input type="file" id="archivo" accept=".csv,text/csv" style="display:none">
-          <div class="btn-group">
-            <button class="btn" onclick="document.getElementById('archivo').click()">📁 Elegir archivo CSV</button>
-            <button class="btn sec" onclick="cargarEjemplo()">⚡ Usar datos de ejemplo</button>
-            <button class="btn success" onclick="cargarDesdeSupabase()" id="btnLoadSupa">☁️ Cargar desde Supabase</button>
-          </div>
-        </div>
-        <div id="msgDatos"></div>
+    <div class="fila ejemplos">
+      <label>…o prueba con un ejemplo gratuito
+        <select id="selEjemplo">
+          <option value="ejemplo_1_sectorB_completo_2021_2025.csv">Sector B completo 2021–2025 (1 826 días)</option>
+          <option value="ejemplo_2_ultimos_180_dias.csv">Últimos 180 días</option>
+          <option value="ejemplo_3_con_huecos_y_cortes.csv">Con huecos y cortes de suministro</option>
+          <option value="ejemplo_4_punto_y_coma.csv">Formato Excel (; y coma decimal)</option>
+        </select></label>
+      <button type="button" class="sec" id="btnEjemplo">Cargar ejemplo</button>
+      <a class="btn sec" id="lnkEjemplo" href="ejemplos/ejemplo_1_sectorB_completo_2021_2025.csv" download>Descargar este ejemplo</a>
+    </div>
+
+    <div id="msgDatos" role="status"></div>
+    <div id="kpisDatos" class="kpis" hidden></div>
+    <div id="boxHist" hidden>
+      <div class="leyenda" id="legHist"></div>
+      <div class="grafico" id="gHist"></div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="card" aria-labelledby="t2">
+    <div class="card-cab"><span class="num">2</span><div><h2 id="t2">Pronóstico del día siguiente</h2>
+      <p class="sub">Usa los últimos 28 días de la base cargada. Indica el clima esperado para el día a pronosticar.</p></div></div>
+    <form class="fila" id="formPron" novalidate>
+      <label>Fecha<input type="date" id="fFecha" required></label>
+      <label>Temperatura (°C)<input type="number" id="fTemp" step="0.1" min="-20" max="50" value="12" required></label>
+      <label>Lluvia (mm)<input type="number" id="fLluvia" step="0.1" min="0" max="500" value="0" required></label>
+      <label>Feriado<select id="fFeriado"><option value="0">No</option><option value="1">Sí</option></select></label>
+      <button type="submit" id="btnPron" disabled>Pronosticar</button>
+    </form>
+    <div id="resPron" role="status"></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="card destacada" aria-labelledby="t3">
+    <div class="card-cab"><span class="num">3</span><div><h2 id="t3">Evaluar el modelo sobre tu base (retroprueba)</h2>
+      <p class="sub">Predice los últimos <b>N</b> días de la base cargada y los compara con lo observado y con la línea base de <b>persistencia</b> (la demanda de ayer).</p></div></div>
+
+    <form class="fila" id="formBack" novalidate>
+      <label>Últimos N días<input type="number" id="nDias" value="90" min="1" max="1000" step="1" inputmode="numeric"></label>
+      <div class="atajos" aria-label="Atajos">
+        <button type="button" class="chip" data-n="30">30</button>
+        <button type="button" class="chip" data-n="90">90</button>
+        <button type="button" class="chip" data-n="180">180</button>
       </div>
+      <button type="submit" id="btnBack" disabled>Ejecutar retroprueba</button>
+      <button type="button" class="sec" id="btnCsv" disabled>Descargar resultados (.csv)</button>
+    </form>
 
-      <div class="kpis" id="kpisDatos" style="display:none"></div>
+    <div class="progreso" id="progreso" hidden><div class="barra" id="barra"></div></div>
+    <div id="msgBack" role="status"></div>
 
-      <div class="card" id="cardHist" style="display:none">
-        <div class="card-header">
-          <div>
-            <h3>Histórico de Demanda de Agua (m³)</h3>
-            <p class="sub">Serie temporal limpia e interpolada automáticamente</p>
-          </div>
-          <button class="btn success sm" onclick="subirASupabase()" id="btnPushSupa">☁️ Guardar base en Supabase</button>
-        </div>
-        <div class="chart-box"><canvas id="cHist"></canvas></div>
-      </div>
+    <div id="resBack" hidden>
+      <div class="veredicto" id="veredicto"></div>
+      <div class="kpis" id="kpisBack"></div>
+      <div class="comparacion" id="comparacion"></div>
+      <div class="leyenda" id="legBack"></div>
+      <div class="grafico" id="gBack"></div>
+      <h3>Detalle por día</h3>
+      <div class="tabla-caja" id="tablaBack"></div>
+      <p class="nota" id="notaTabla"></p>
+    </div>
+  </section>
 
-      <div class="card" id="cardTablaDatos" style="display:none">
-        <div class="card-header">
-          <h3>Vista previa de registros (primeras 50 filas)</h3>
-        </div>
-        <div class="table-wrap" id="tablaDatos"></div>
-      </div>
-    </section>
+  <section class="card seguridad" aria-labelledby="t4">
+    <h2 id="t4">Seguridad de esta página</h2>
+    <ul>
+      <li>Tus datos se procesan en tu navegador; solo los 28 días necesarios viajan al modelo local.</li>
+      <li>Sin librerías externas ni CDN: gráficos propios, política CSP estricta.</li>
+      <li>El servidor solo expone 3 rutas del modelo, limita el tamaño de la petición y atiende solo a localhost.</li>
+      <li>Todo texto de tu archivo se muestra como texto, nunca como HTML.</li>
+    </ul>
+  </section>
 
-    <!-- TAB 2: PRONÓSTICO -->
-    <section id="tab-pronostico" class="tab-pane">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h3>Pronóstico para el día siguiente</h3>
-            <p class="sub">Utiliza los últimos 28 días de la base cargada y las variables climáticas esperadas.</p>
-          </div>
-        </div>
-        <div class="form-grid">
-          <label>Fecha a pronosticar
-            <input type="date" id="fFecha">
-          </label>
-          <label>Temperatura esperada (°C)
-            <input type="number" step="0.1" id="fTemp" value="12">
-          </label>
-          <label>Lluvia esperada (mm)
-            <input type="number" step="0.1" min="0" id="fLluvia" value="0">
-          </label>
-          <label>¿Es feriado?
-            <select id="fFeriado">
-              <option value="0">No</option>
-              <option value="1">Sí</option>
-            </select>
-          </label>
-          <button class="btn" id="btnPron" onclick="pronosticar()" disabled>🔮 Generar Pronóstico</button>
-        </div>
-        <div id="resPron"></div>
-      </div>
-    </section>
+  <p class="aviso">Datos sintéticos: no sirven para decisiones reales. La retroprueba <b>no es la nota del proyecto</b>: el modelo v2 ya entrenó hasta 2025-12-31 y el modo demostración no es la GRU.</p>
+</main>
 
-    <!-- TAB 3: RETROPRUEBA -->
-    <section id="tab-retro" class="tab-pane">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h3>Evaluación del modelo (Retroprueba)</h3>
-            <p class="sub">Compara el modelo IA contra la demanda real y la línea base de persistencia (ayer).</p>
-          </div>
-          <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
-            <label style="flex-direction:row;align-items:center;gap:8px">
-              Últimos N días:
-              <input type="number" id="nDias" value="90" min="1" max="1000" style="width:90px">
-            </label>
-            <button class="btn" id="btnBack" onclick="retroprueba()" disabled>▶ Ejecutar</button>
-            <button class="btn sec" id="btnCsv" onclick="descargarCsv()" disabled>⬇ Exportar CSV</button>
-          </div>
-        </div>
-        <div id="msgBack"></div>
-      </div>
-
-      <div class="kpis" id="kpisBack" style="display:none"></div>
-
-      <div class="card" id="cardBack" style="display:none">
-        <div class="card-header">
-          <h3>Comparativa: Real vs Modelo IA vs Persistencia</h3>
-        </div>
-        <div class="chart-box"><canvas id="cBack"></canvas></div>
-      </div>
-
-      <div class="card" id="cardTablaBack" style="display:none">
-        <div class="card-header">
-          <h3>Detalle de predicciones</h3>
-        </div>
-        <div class="table-wrap" id="tablaBack"></div>
-      </div>
-    </section>
-
-    <!-- TAB 4: SUPABASE CLOUD -->
-    <section id="tab-supabase" class="tab-pane">
-      <div class="grid-2">
-        <div class="card">
-          <h3>Conexión con Supabase</h3>
-          <p class="sub" style="margin-bottom:14px">Conecta tu proyecto de Supabase para persistir los datos CSV y el historial de pronósticos en la nube.</p>
-          <div style="display:flex;flex-direction:column;gap:12px">
-            <label>Supabase Project URL
-              <input id="supaUrl" placeholder="https://tu-proyecto.supabase.co">
-            </label>
-            <label>Supabase Anon Public Key
-              <input id="supaKey" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6...">
-            </label>
-            <div style="display:flex;gap:10px;flex-wrap:wrap">
-              <button class="btn" onclick="guardarSupabase()">💾 Guardar y Conectar</button>
-              <button class="btn sec" onclick="cargarHistorialPronosticos()">🔄 Ver historial de pronósticos</button>
-            </div>
-          </div>
-          <div id="msgSupa"></div>
-        </div>
-
-        <div class="card">
-          <h3>Historial de Pronósticos Guardados</h3>
-          <p class="sub" style="margin-bottom:14px">Últimos pronósticos almacenados en la tabla <code>pronosticos</code>.</p>
-          <div class="table-wrap" id="tablaSupaPron">
-            <div style="padding:20px;text-align:center;color:var(--mute);font-size:0.86rem">
-              Conecta Supabase y presiona "Ver historial de pronósticos".
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 5: CONFIGURACIÓN -->
-    <section id="tab-config" class="tab-pane">
-      <div class="card">
-        <h3>Servicio del Modelo (FastAPI / Docker)</h3>
-        <p class="sub" style="margin-bottom:16px">Configura la ruta hacia tu backend de predicción.</p>
-        <div class="form-grid" style="max-width:560px">
-          <label>URL del servicio del modelo
-            <input id="apiUrl" value="/api">
-          </label>
-          <button class="btn" onclick="guardarApi()">Aplicar URL</button>
-        </div>
-        <div class="msg info" style="margin-top:16px">
-          Con <code>servidor_web.py</code> déjala en <code>/api</code>. Si abres este HTML con Live Server usa <code>http://127.0.0.1:8000</code> con CORS habilitado.
-        </div>
-      </div>
-    </section>
-
-    <footer class="footer-note">
-      Datos sintéticos de demostración · No apto para decisiones operativas reales · Sector B, Chilca — IA II UPLA 2026-II
-    </footer>
-  </main>
-</div>
-
-<script>
-  let datos = [];
-  let resultados = [];
-  let cHist = null, cBack = null;
-  let supabaseClient = null;
-
-  const $ = id => document.getElementById(id);
-  const fmt = (x, n = 1) => Number(x).toLocaleString('es-PE', { minimumFractionDigits: n, maximumFractionDigits: n });
-  const msg = (id, tipo, txt) => $(id).innerHTML = txt ? `<div class="msg ${tipo}">${txt}</div>` : '';
-
-  // Tema claro/oscuro
-  function toggleTheme() {
-    const html = document.documentElement;
-    const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    html.setAttribute('data-theme', next);
-    localStorage.setItem('theme', next);
-    $('btnTheme').textContent = next === 'dark' ? '☀️ Modo Claro' : '🌙 Modo Oscuro';
-    if (cHist) renderHistChart();
-    if (cBack) renderBackChart();
-  }
-  const savedTheme = localStorage.getItem('theme') || 'dark';
-  document.documentElement.setAttribute('data-theme', savedTheme);
-  $('btnTheme').textContent = savedTheme === 'dark' ? '☀️ Modo Claro' : '🌙 Modo Oscuro';
-
-  // Navegación por pestañas
-  document.querySelectorAll('.nav button').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-      btn.classList.add('active');
-      $(btn.dataset.tab).classList.add('active');
-    });
-  });
-
-  // Config API
-  let API = localStorage.getItem('apiUrl') || '/api';
-  $('apiUrl').value = API;
-  function guardarApi() {
-    API = $('apiUrl').value.trim().replace(/\/$/, '');
-    localStorage.setItem('apiUrl', API);
-    salud();
-  }
-
-  // Config Supabase
-  $('supaUrl').value = localStorage.getItem('supaUrl') || '';
-  $('supaKey').value = localStorage.getItem('supaKey') || '';
-  function initSupabase() {
-    const url = localStorage.getItem('supaUrl');
-    const key = localStorage.getItem('supaKey');
-    if (!url || !key) {
-      supabaseClient = null;
-      $('dotSupa').className = 'dot';
-      $('txtSupa').textContent = 'Sin configurar';
-      return false;
-    }
-    try {
-      supabaseClient = window.supabase.createClient(url, key);
-      $('dotSupa').className = 'dot ok';
-      $('txtSupa').textContent = 'Listo';
-      return true;
-    } catch (e) {
-      $('dotSupa').className = 'dot mal';
-      $('txtSupa').textContent = 'Error';
-      return false;
-    }
-  }
-  function guardarSupabase() {
-    const url = $('supaUrl').value.trim();
-    const key = $('supaKey').value.trim();
-    if (!url || !key) return msg('msgSupa', 'err', 'Ingresa la URL y la Anon Key de Supabase.');
-    localStorage.setItem('supaUrl', url);
-    localStorage.setItem('supaKey', key);
-    if (initSupabase()) {
-      msg('msgSupa', 'ok', 'Supabase conectado correctamente.');
-      cargarHistorialPronosticos();
-    }
-  }
-
-  async function salud() {
-    $('txtApi').textContent = '...'; $('dotApi').className = 'dot';
-    try {
-      const r = await fetch(API + '/salud');
-      const j = await r.json();
-      if (!r.ok) throw new Error(r.status);
-      $('dotApi').className = 'dot ok';
-      $('txtApi').textContent = j.version || j.modelo || 'Activo';
-    } catch (e) {
-      $('dotApi').className = 'dot mal';
-      $('txtApi').textContent = 'Offline';
-    }
-  }
-
-  function verificarTodo() { salud(); initSupabase(); }
-
-  async function post(ruta, cuerpo) {
-    const r = await fetch(API + ruta, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cuerpo)
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(`HTTP ${r.status}: ${typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail || j).slice(0, 200)}`);
-    return j;
-  }
-
-  // Supabase CRUD
-  async function subirASupabase() {
-    if (!supabaseClient) return msg('msgDatos', 'err', 'Configura primero Supabase en la pestaña "Supabase Cloud".');
-    if (!datos.length) return msg('msgDatos', 'err', 'No hay datos cargados para subir.');
-    msg('msgDatos', 'info', 'Subiendo registros a Supabase...');
-    try {
-      const payload = datos.map(r => ({
-        fecha: r.fecha, demanda_m3: r.d, temp_c: r.t, lluvia_mm: r.l, feriado: r.f
-      }));
-      const { error } = await supabaseClient.from('demanda_agua').upsert(payload, { onConflict: 'fecha' });
-      if (error) throw error;
-      msg('msgDatos', 'ok', `${payload.length} registros guardados/actualizados en Supabase.`);
-    } catch (e) {
-      msg('msgDatos', 'err', 'Error al guardar en Supabase: ' + e.message);
-    }
-  }
-
-  async function cargarDesdeSupabase() {
-    if (!supabaseClient) return msg('msgDatos', 'err', 'Configura primero Supabase en la pestaña "Supabase Cloud".');
-    msg('msgDatos', 'info', 'Descargando datos desde Supabase...');
-    try {
-      const { data, error } = await supabaseClient
-        .from('demanda_agua')
-        .select('fecha, demanda_m3, temp_c, lluvia_mm, feriado')
-        .order('fecha', { ascending: true });
-      if (error) throw error;
-      if (!data || data.length < 29) throw new Error('La tabla demanda_agua debe tener al menos 29 filas.');
-      const filas = data.map(r => ({
-        fecha: r.fecha, d: Number(r.demanda_m3), t: Number(r.temp_c), l: Number(r.lluvia_mm), f: Number(r.feriado)
-      }));
-      usarDatos(filas, 'Supabase Cloud');
-    } catch (e) {
-      msg('msgDatos', 'err', 'Error al leer desde Supabase: ' + e.message);
-    }
-  }
-
-  async function guardarPronosticoSupa(cuerpo, j) {
-    if (!supabaseClient) return;
-    try {
-      await supabaseClient.from('pronosticos').insert({
-        fecha_pronostico: cuerpo.fecha,
-        demanda_m3: j.demanda_m3,
-        temp_c: cuerpo.temp_c,
-        lluvia_mm: cuerpo.lluvia_mm,
-        feriado: cuerpo.feriado,
-        modelo: j.modelo || 'v2'
-      });
-    } catch (e) {
-      console.warn('No se pudo guardar el pronóstico en Supabase:', e.message);
-    }
-  }
-
-  async function cargarHistorialPronosticos() {
-    if (!supabaseClient) return msg('msgSupa', 'err', 'Primero conecta Supabase.');
-    try {
-      const { data, error } = await supabaseClient
-        .from('pronosticos')
-        .select('fecha_pronostico, demanda_m3, temp_c, lluvia_mm, feriado, modelo')
-        .order('created_at', { ascending: false })
-        .limit(30);
-      if (error) throw error;
-      if (!data.length) {
-        $('tablaSupaPron').innerHTML = '<div style="padding:18px;text-align:center;color:var(--mute)">Aún no hay pronósticos guardados.</div>';
-        return;
-      }
-      $('tablaSupaPron').innerHTML = tabla(
-        ['Fecha', 'Demanda (m³)', 'Temp (°C)', 'Lluvia', 'Feriado', 'Modelo'],
-        data.map(r => [r.fecha_pronostico, fmt(r.demanda_m3, 0), fmt(r.temp_c, 1), fmt(r.lluvia_mm, 1), r.feriado ? 'Sí' : 'No', r.modelo])
-      );
-    } catch (e) {
-      msg('msgSupa', 'err', 'Error al consultar historial: ' + e.message);
-    }
-  }
-
-  // CSV Parser & Cleaner
-  function parseCsv(texto) {
-    texto = texto.replace(/^\uFEFF/, '').trim();
-    const lineas = texto.split(/\r?\n/).filter(x => x.trim());
-    if (lineas.length < 2) throw new Error('El archivo está vacío.');
-    const sep = (lineas[0].split(';').length > lineas[0].split(',').length) ? ';' : ',';
-    const cab = lineas[0].split(sep).map(s => s.trim().toLowerCase().replace(/"/g, ''));
-    const req = ['fecha', 'demanda_m3', 'temp_c', 'lluvia_mm', 'feriado'];
-    const falta = req.filter(c => !cab.includes(c));
-    if (falta.length) throw new Error('Faltan columnas: ' + falta.join(', '));
-    const ix = Object.fromEntries(req.map(c => [c, cab.indexOf(c)]));
-    const num = s => { s = (s ?? '').trim().replace(/"/g, ''); return s === '' ? NaN : parseFloat(s.replace(',', '.')); };
-    const filas = lineas.slice(1).map(l => {
-      const p = l.split(sep);
-      return {
-        fecha: (p[ix.fecha] || '').trim().replace(/"/g, '').slice(0, 10),
-        d: num(p[ix.demanda_m3]), t: num(p[ix.temp_c]), l: num(p[ix.lluvia_mm]), f: num(p[ix.feriado])
-      };
-    }).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.fecha));
-    if (filas.length < 29) throw new Error('Se necesitan al menos 29 días con fecha válida (AAAA-MM-DD).');
-    filas.sort((a, b) => a.fecha < b.fecha ? -1 : 1);
-    return filas;
-  }
-
-  function limpiar(filas) {
-    const huecos = filas.filter(r => isNaN(r.d)).length;
-    for (let i = 0; i < filas.length; i++) {
-      if (!isNaN(filas[i].d)) continue;
-      let a = i - 1; while (a >= 0 && isNaN(filas[a].d)) a--;
-      let b = i + 1; while (b < filas.length && isNaN(filas[b].d)) b++;
-      if (a < 0 && b >= filas.length) throw new Error('La columna demanda_m3 no tiene valores.');
-      filas[i].d = a < 0 ? filas[b].d : b >= filas.length ? filas[a].d : filas[a].d + (filas[b].d - filas[a].d) * (i - a) / (b - a);
-    }
-    const med = k => { const v = filas.map(r => r[k]).filter(x => !isNaN(x)).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : 0; };
-    const mt = med('t');
-    filas.forEach(r => { if (isNaN(r.t)) r.t = mt; if (isNaN(r.l) || r.l < 0) r.l = 0; r.f = r.f === 1 ? 1 : 0; });
-    return huecos;
-  }
-
-  function chartColors() {
-    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    return {
-      grid: dark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.08)',
-      tick: dark ? '#94a3b8' : '#64748b'
-    };
-  }
-
-  function renderHistChart() {
-    const cc = chartColors();
-    if (cHist) cHist.destroy();
-    const ctx = $('cHist').getContext('2d');
-    const grad = ctx.createLinearGradient(0, 0, 0, 320);
-    grad.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
-    grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
-    cHist = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: datos.map(r => r.fecha),
-        datasets: [{
-          label: 'Demanda observada (m³)',
-          data: datos.map(r => r.d),
-          borderColor: '#38bdf8',
-          backgroundColor: grad,
-          fill: true,
-          borderWidth: 2,
-          pointRadius: 0,
-          tension: 0.25
-        }]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { labels: { color: cc.tick } } },
-        scales: {
-          x: { ticks: { color: cc.tick, maxTicksLimit: 10 }, grid: { color: cc.grid } },
-          y: { ticks: { color: cc.tick }, grid: { color: cc.grid } }
-        }
-      }
-    });
-  }
-
-  function usarDatos(filas, origen) {
-    try {
-      const huecos = limpiar(filas);
-      datos = filas;
-      const d = filas.map(r => r.d), media = d.reduce((a, b) => a + b, 0) / d.length;
-      $('kpisDatos').style.display = 'grid';
-      $('kpisDatos').innerHTML = [
-        ['Días registrados', filas.length],
-        ['Desde', filas[0].fecha],
-        ['Hasta', filas[filas.length - 1].fecha],
-        ['Demanda media (m³)', fmt(media, 0)],
-        ['Máxima (m³)', fmt(Math.max(...d), 0)],
-        ['Huecos interpolados', huecos]
-      ].map(([a, b]) => `<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join('');
-
-      msg('msgDatos', 'ok', `Base cargada (${origen}): ${filas.length} días listos para pronóstico.`);
-      $('cardHist').style.display = 'block';
-      $('cardTablaDatos').style.display = 'block';
-      renderHistChart();
-      $('tablaDatos').innerHTML = tabla(['fecha', 'demanda_m3', 'temp_c', 'lluvia_mm', 'feriado'], filas.slice(0, 50).map(r => [r.fecha, fmt(r.d), fmt(r.t), fmt(r.l), r.f]));
-
-      const ult = filas[filas.length - 1];
-      const sig = new Date(ult.fecha + 'T00:00:00Z');
-      sig.setUTCDate(sig.getUTCDate() + 1);
-      $('fFecha').value = sig.toISOString().slice(0, 10);
-      $('fTemp').value = fmt(ult.t, 1).replace(',', '.');
-      $('btnPron').disabled = false;
-      $('btnBack').disabled = false;
-      $('nDias').max = filas.length - 28;
-      $('nDias').value = Math.min(90, filas.length - 28);
-      $('resPron').innerHTML = '';
-      $('kpisBack').style.display = $('cardBack').style.display = $('cardTablaBack').style.display = 'none';
-      $('btnCsv').disabled = true;
-    } catch (e) {
-      msg('msgDatos', 'err', e.message);
-    }
-  }
-
-  function leerArchivo(f) {
-    const rd = new FileReader();
-    rd.onload = () => { try { usarDatos(parseCsv(rd.result), f.name); } catch (e) { msg('msgDatos', 'err', e.message); } };
-    rd.readAsText(f);
-  }
-  async function cargarEjemplo() {
-    try {
-      const r = await fetch('datos_ejemplo.csv');
-      if (!r.ok) throw 0;
-      usarDatos(parseCsv(await r.text()), 'ejemplo Sector B');
-    } catch (e) {
-      msg('msgDatos', 'err', 'No se pudo leer datos_ejemplo.csv. Abre la página con servidor_web.py o sube el archivo manualmente.');
-    }
-  }
-  $('archivo').addEventListener('change', e => e.target.files[0] && leerArchivo(e.target.files[0]));
-  const drop = $('drop');
-  ['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('sobre'); }));
-  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('sobre'); }));
-  drop.addEventListener('drop', e => { if (e.dataTransfer.files[0]) leerArchivo(e.dataTransfer.files[0]); });
-
-  function tabla(cab, filas) {
-    return '<table><thead><tr>' + cab.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>' +
-      filas.map(r => '<tr>' + r.map(x => `<td>${x}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
-  }
-
-  const caso = i => ({ fecha: datos[i].fecha, historial: datos.slice(i - 28, i).map(r => r.d), temp_c: datos[i].t, lluvia_mm: datos[i].l, feriado: datos[i].f });
-
-  async function pronosticar() {
-    try {
-      const n = datos.length, hist = datos.slice(n - 28).map(r => r.d);
-      const cuerpo = {
-        fecha: $('fFecha').value, historial: hist,
-        temp_c: parseFloat($('fTemp').value),
-        lluvia_mm: Math.max(0, parseFloat($('fLluvia').value) || 0),
-        feriado: parseInt($('fFeriado').value)
-      };
-      const j = await post('/predecir', cuerpo);
-      const ayer = hist[27], dif = j.demanda_m3 - ayer;
-      const savedNote = supabaseClient ? ' · Guardado en Supabase ☁️' : '';
-      if (supabaseClient) guardarPronosticoSupa(cuerpo, j);
-      $('resPron').innerHTML = `
-        <div class="forecast-hero">
-          <div>
-            <div style="font-size:0.8rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--mute);font-weight:600">Demanda Pronosticada</div>
-            <div class="forecast-val">${fmt(j.demanda_m3, 0)} m³</div>
-            <div class="forecast-meta">Para el <b>${cuerpo.fecha}</b> · modelo ${j.modelo}${savedNote}</div>
-          </div>
-          <div style="text-align:right">
-            <div style="font-size:1.35rem;font-weight:700;color:${dif >= 0 ? 'var(--accent)' : 'var(--success)'}">
-              ${dif >= 0 ? '+' : ''}${fmt(dif, 0)} m³
-            </div>
-            <div class="forecast-meta">vs último día observado (${fmt(ayer, 0)} m³)</div>
-          </div>
-        </div>`;
-    } catch (e) {
-      msg('resPron', 'err', e.message);
-    }
-  }
-
-  function renderBackChart() {
-    const cc = chartColors();
-    if (cBack) cBack.destroy();
-    cBack = new Chart($('cBack'), {
-      type: 'line',
-      data: {
-        labels: resultados.map(r => r.fecha),
-        datasets: [
-          { label: 'Observada', data: resultados.map(r => r.real), borderColor: '#38bdf8', borderWidth: 2, pointRadius: 0 },
-          { label: 'Modelo IA', data: resultados.map(r => r.pred), borderColor: '#f59e0b', borderWidth: 2, pointRadius: 0 },
-          { label: 'Persistencia', data: resultados.map(r => r.pers), borderColor: '#64748b', borderDash: [5, 5], borderWidth: 1.4, pointRadius: 0 }
-        ]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { labels: { color: cc.tick } } },
-        scales: {
-          x: { ticks: { color: cc.tick, maxTicksLimit: 10 }, grid: { color: cc.grid } },
-          y: { ticks: { color: cc.tick }, grid: { color: cc.grid } }
-        }
-      }
-    });
-  }
-
-  async function retroprueba() {
-    const N = Math.max(1, Math.min(parseInt($('nDias').value) || 90, datos.length - 28));
-    const idx = Array.from({ length: N }, (_, k) => datos.length - N + k);
-    msg('msgBack', 'info', 'Consultando al modelo...');
-    $('btnBack').disabled = true;
-    try {
-      const pred = [];
-      for (let k = 0; k < idx.length; k += 256) {
-        const j = await post('/predecir_lote', { casos: idx.slice(k, k + 256).map(caso) });
-        j.resultados.forEach(x => pred.push(x.demanda_m3));
-      }
-      resultados = idx.map((i, k) => ({ fecha: datos[i].fecha, real: datos[i].d, pred: pred[k], pers: datos[i - 1].d }));
-      const rmse = a => Math.sqrt(a.reduce((s, e) => s + e * e, 0) / a.length);
-      const mae = a => a.reduce((s, e) => s + Math.abs(e), 0) / a.length;
-      const eM = resultados.map(r => r.real - r.pred), eP = resultados.map(r => r.real - r.pers);
-      const mape = resultados.reduce((s, r) => s + Math.abs(r.real - r.pred) / r.real, 0) / N * 100;
-
-      $('kpisBack').style.display = 'grid';
-      $('kpisBack').innerHTML = [
-        ['RMSE Modelo (m³)', fmt(rmse(eM))],
-        ['MAE Modelo (m³)', fmt(mae(eM))],
-        ['MAPE (%)', fmt(mape, 2) + '%'],
-        ['RMSE Persistencia', fmt(rmse(eP))],
-        ['Razón RMSE / Pers.', fmt(rmse(eM) / rmse(eP), 3)]
-      ].map(([a, b]) => `<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join('');
-
-      $('cardBack').style.display = 'block';
-      $('cardTablaBack').style.display = 'block';
-      renderBackChart();
-      $('tablaBack').innerHTML = tabla(['fecha', 'real', 'modelo', 'error', 'persistencia'],
-        resultados.map(r => [r.fecha, fmt(r.real), fmt(r.pred), fmt(r.real - r.pred), fmt(r.pers)]));
-      msg('msgBack', 'ok', `Retroprueba de ${N} días completada.`);
-      $('btnCsv').disabled = false;
-    } catch (e) {
-      msg('msgBack', 'err', e.message);
-    }
-    $('btnBack').disabled = false;
-  }
-
-  function descargarCsv() {
-    const csv = 'fecha,real,modelo,persistencia\n' + resultados.map(r => `${r.fecha},${r.real},${r.pred},${r.pers}`).join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    a.download = 'resultados_retroprueba.csv';
-    a.click();
-  }
-
-  verificarTodo();
-</script>
+<script src="static/app.js"></script>
 </body>
 </html>

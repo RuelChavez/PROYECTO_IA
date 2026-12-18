@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Pronóstico de demanda diaria de agua, Sector B Chilca (datos sintéticos)">
+<title>Demanda de agua · Sector B Chilca</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/estilos.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-in">
+    <div>
+      <p class="eyebrow">IA II · UPLA 2026-II · datos sintéticos</p>
+      <h1>Pronóstico de demanda de agua <span>Sector B, Chilca</span></h1>
+      <p class="lead">Sube tu base diaria, pronostica el día siguiente y comprueba qué tan bien habría acertado el modelo en los últimos días.</p>
+    </div>
+    <div class="panel-estado">
+      <div class="pill" id="pill"><span class="dot" id="dot"></span><span id="pillTxt">Comprobando…</span></div>
+      <div class="seg" role="group" aria-label="Modo de predicción">
+        <button type="button" id="modoApi" class="activo" aria-pressed="true">Modelo real (API)</button>
+        <button type="button" id="modoDemo" aria-pressed="false">Modo demostración</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="avisoModo" class="banner info" hidden></div>
+
+  <!-- 1 -->
+  <section class="card" aria-labelledby="t1">
+    <div class="card-cab"><span class="num">1</span><div><h2 id="t1">Cargar base de datos</h2>
+      <p class="sub">CSV con <code>fecha, demanda_m3, temp_c, lluvia_mm, feriado</code> · un registro por día · mínimo 29 días · máx. 5 MB.</p></div></div>
+
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Soltar o elegir un archivo CSV">
+      <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p><b>Arrastra tu archivo .csv aquí</b> o <button type="button" class="link" id="btnElegir">elígelo en tu equipo</button></p>
+      <input type="file" id="archivo" accept=".csv,text/csv" hidden>
+    </div>
+
+    <div class="fila ejemplos">
+      <label>…o prueba con un ejemplo gratuito
+        <select id="selEjemplo">
+          <option value="ejemplo_1_sectorB_completo_2021_2025.csv">Sector B completo 2021–2025 (1 826 días)</option>
+          <option value="ejemplo_2_ultimos_180_dias.csv">Últimos 180 días</option>
+          <option value="ejemplo_3_con_huecos_y_cortes.csv">Con huecos y cortes de suministro</option>
+          <option value="ejemplo_4_punto_y_coma.csv">Formato Excel (; y coma decimal)</option>
+        </select></label>
+      <button type="button" class="sec" id="btnEjemplo">Cargar ejemplo</button>
+      <a class="btn sec" id="lnkEjemplo" href="/ejemplos/ejemplo_1_sectorB_completo_2021_2025.csv" download>Descargar este ejemplo</a>
+    </div>
+
+    <div id="msgDatos" role="status"></div>
+    <div id="kpisDatos" class="kpis" hidden></div>
+    <div id="boxHist" hidden>
+      <div class="leyenda" id="legHist"></div>
+      <div class="grafico" id="gHist"></div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="card" aria-labelledby="t2">
+    <div class="card-cab"><span class="num">2</span><div><h2 id="t2">Pronóstico del día siguiente</h2>
+      <p class="sub">Usa los últimos 28 días de la base cargada. Indica el clima esperado para el día a pronosticar.</p></div></div>
+    <form class="fila" id="formPron" novalidate>
+      <label>Fecha<input type="date" id="fFecha" required></label>
+      <label>Temperatura (°C)<input type="number" id="fTemp" step="0.1" min="-20" max="50" value="12" required></label>
+      <label>Lluvia (mm)<input type="number" id="fLluvia" step="0.1" min="0" max="500" value="0" required></label>
+      <label>Feriado<select id="fFeriado"><option value="0">No</option><option value="1">Sí</option></select></label>
+      <button type="submit" id="btnPron" disabled>Pronosticar</button>
+    </form>
+    <div id="resPron" role="status"></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="card destacada" aria-labelledby="t3">
+    <div class="card-cab"><span class="num">3</span><div><h2 id="t3">Evaluar el modelo sobre tu base (retroprueba)</h2>
+      <p class="sub">Predice los últimos <b>N</b> días de la base cargada y los compara con lo observado y con la línea base de <b>persistencia</b> (la demanda de ayer).</p></div></div>
+
+    <form class="fila" id="formBack" novalidate>
+      <label>Últimos N días<input type="number" id="nDias" value="90" min="1" max="1000" step="1" inputmode="numeric"></label>
+      <div class="atajos" aria-label="Atajos">
+        <button type="button" class="chip" data-n="30">30</button>
+        <button type="button" class="chip" data-n="90">90</button>
+        <button type="button" class="chip" data-n="180">180</button>
+      </div>
+      <button type="submit" id="btnBack" disabled>Ejecutar retroprueba</button>
+      <button type="button" class="sec" id="btnCsv" disabled>Descargar resultados (.csv)</button>
+    </form>
+
+    <div class="progreso" id="progreso" hidden><div class="barra" id="barra"></div></div>
+    <div id="msgBack" role="status"></div>
+
+    <div id="resBack" hidden>
+      <div class="veredicto" id="veredicto"></div>
+      <div class="kpis" id="kpisBack"></div>
+      <div class="comparacion" id="comparacion"></div>
+      <div class="leyenda" id="legBack"></div>
+      <div class="grafico" id="gBack"></div>
+      <h3>Detalle por día</h3>
+      <div class="tabla-caja" id="tablaBack"></div>
+      <p class="nota" id="notaTabla"></p>
+    </div>
+  </section>
+
+  <section class="card seguridad" aria-labelledby="t4">
+    <h2 id="t4">Seguridad de esta página</h2>
+    <ul>
+      <li>Tus datos se procesan en tu navegador; solo los 28 días necesarios viajan al modelo local.</li>
+      <li>Sin librerías externas ni CDN: gráficos propios, política CSP estricta.</li>
+      <li>El servidor solo expone 3 rutas del modelo, limita el tamaño de la petición y atiende solo a localhost.</li>
+      <li>Todo texto de tu archivo se muestra como texto, nunca como HTML.</li>
+    </ul>
+  </section>
+
+  <p class="aviso">Datos sintéticos: no sirven para decisiones reales. La retroprueba <b>no es la nota del proyecto</b>: el modelo v2 ya entrenó hasta 2025-12-31 y el modo demostración no es la GRU.</p>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

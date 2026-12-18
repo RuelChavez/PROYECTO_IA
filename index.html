@@ -1,124 +1,295 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:8000 http://localhost:8000; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:8000 http://localhost:8000 https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Pronóstico de demanda diaria de agua, Sector B Chilca (datos sintéticos)">
-<title>Demanda de agua · Sector B Chilca</title>
-<link rel="icon" href="data:,">
+<meta name="description" content="AquaForecast AI Pro · Pronóstico de demanda diaria de agua, Sector B Chilca (IA II · UPLA 2026-II)">
+<title>AquaForecast AI Pro · Sector B Chilca</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%230ea5e9'/><path d='M32 14C32 14 18 30 18 40a14 14 0 0 0 28 0C46 30 32 14 32 14z' fill='white'/></svg>">
 <link rel="stylesheet" href="static/estilos.css">
 </head>
 <body>
-
-<header class="hero">
-  <div class="hero-in">
-    <div>
-      <p class="eyebrow">IA II · UPLA 2026-II · datos sintéticos</p>
-      <h1>Pronóstico de demanda de agua <span>Sector B, Chilca</span></h1>
-      <p class="lead">Sube tu base diaria, pronostica el día siguiente y comprueba qué tan bien habría acertado el modelo en los últimos días.</p>
-    </div>
-    <div class="panel-estado">
-      <div class="pill" id="pill"><span class="dot" id="dot"></span><span id="pillTxt">Comprobando…</span></div>
-      <div class="seg" role="group" aria-label="Modo de predicción">
-        <button type="button" id="modoApi" class="activo" aria-pressed="true">Modelo real (API)</button>
-        <button type="button" id="modoDemo" aria-pressed="false">Modo demostración</button>
+<div class="app-shell">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+        </svg>
+      </div>
+      <div>
+        <strong>AquaForecast AI</strong>
+        <span>Sector B · Chilca · UPLA</span>
       </div>
     </div>
+
+    <nav class="nav" aria-label="Navegación principal">
+      <button type="button" class="nav-btn active" data-tab="datos"><span class="nav-ico">📊</span><span>Base de Datos</span></button>
+      <button type="button" class="nav-btn" data-tab="pronostico"><span class="nav-ico">🔮</span><span>Pronóstico IA</span></button>
+      <button type="button" class="nav-btn" data-tab="retroprueba"><span class="nav-ico">📈</span><span>Retroprueba</span></button>
+      <button type="button" class="nav-btn" data-tab="supabase"><span class="nav-ico">☁️</span><span>Supabase Cloud</span></button>
+      <button type="button" class="nav-btn" data-tab="config"><span class="nav-ico">⚙️</span><span>Configuración</span></button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="status-row">
+        <span class="status-label">Modelo IA</span>
+        <span class="status-badge" id="statusModelo"><i class="dot"></i><span>Modo Demo</span></span>
+      </div>
+      <div class="status-row">
+        <span class="status-label">Supabase</span>
+        <span class="status-badge" id="statusSupa"><i class="dot off"></i><span>Sin configurar</span></span>
+      </div>
+      <button type="button" class="btn-ghost-sm" id="btnVerificar">↻ Verificar conexiones</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-wrap">
+    <header class="topbar">
+      <div>
+        <h1>Pronóstico de Demanda de Agua</h1>
+        <p class="subtitle">Panel analítico inteligente · Sector B, Chilca (IA II · UPLA 2026-II)</p>
+      </div>
+      <div class="topbar-actions">
+        <span class="mode-chip" id="modeChip">Motor Demo Inteligente (sin errores 405)</span>
+        <button type="button" class="btn-theme" id="btnTheme" title="Cambiar tema">☀️ Modo Claro</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- TAB 1: BASE DE DATOS -->
+      <section class="tab-panel active" id="tab-datos">
+        <div class="card hero-drop" id="dropZone">
+          <div class="drop-inner">
+            <h2>Carga tu base de datos CSV o usa Supabase</h2>
+            <p class="muted">Columnas requeridas: <code>fecha, demanda_m3, temp_c, lluvia_mm, feriado</code> (mínimo 29 días · soporta <code>,</code> o <code>;</code>)</p>
+            <div class="btn-group">
+              <label class="btn btn-primary" for="inputCsv">📁 Elegir archivo CSV</label>
+              <input type="file" id="inputCsv" accept=".csv,text/csv" hidden>
+              <button type="button" class="btn btn-dark" id="btnUsarEjemplo">⚡ Cargar ejemplo</button>
+              <button type="button" class="btn btn-accent" id="btnEjemploAzar">🎲 Ejemplo al azar</button>
+              <button type="button" class="btn btn-success" id="btnCargarSupa">☁️ Cargar desde Supabase</button>
+            </div>
+            <div class="ejemplo-selector">
+              <label for="selEjemplo">Elegir base de <code>ejemplos/</code>:</label>
+              <select id="selEjemplo">
+                <option value="ejemplos/ejemplo_1_sectorB_completo_2021_2025.csv">1 · Sector B completo 2021–2025 (1 826 días)</option>
+                <option value="ejemplos/ejemplo_2_ultimos_180_dias.csv">2 · Últimos 180 días</option>
+                <option value="ejemplos/ejemplo_3_con_huecos_y_cortes.csv">3 · Con huecos y cortes de suministro</option>
+                <option value="ejemplos/ejemplo_4_punto_y_coma.csv">4 · Formato Excel (; y coma decimal)</option>
+              </select>
+            </div>
+            <p class="hint">También puedes arrastrar y soltar tu archivo CSV aquí. Si abres sin servidor, se genera un dataset sintético en memoria automáticamente.</p>
+          </div>
+        </div>
+
+        <div id="alertDatos" class="alert" hidden></div>
+
+        <div id="panelDatos" hidden>
+          <div class="kpi-grid" id="kpisDatos"></div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Histórico de Demanda de Agua (m³)</h3>
+                <p class="muted">Serie temporal limpia e interpolada automáticamente</p>
+              </div>
+              <button type="button" class="btn btn-success btn-sm" id="btnGuardarBaseSupa">☁️ Guardar base en Supabase</button>
+            </div>
+            <div class="chart-legend"><span class="lg-dot blue"></span> Demanda observada (m³) <span class="lg-dot amber" style="margin-left:14px"></span> Media móvil 30d</div>
+            <div class="chart-box" id="chartHist"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Vista previa de registros (primeras 50 filas)</h3>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnExportLimpio">↓ Descargar CSV limpio</button>
+            </div>
+            <div class="table-wrap" id="tablaPreview"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PRONOSTICO IA -->
+      <section class="tab-panel" id="tab-pronostico">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Pronóstico para el día siguiente</h3>
+              <p class="muted">Utiliza los últimos 28 días de la base cargada y las variables climáticas esperadas. Funciona con cualquier valor numérico sin errores.</p>
+            </div>
+            <span class="pill-soft" id="pronMotorBadge">Motor: Demo Inteligente</span>
+          </div>
+          <form class="form-grid" id="formPron" novalidate>
+            <label class="field"><span>Fecha a pronosticar</span><input type="date" id="fFecha" value="2026-01-01" required></label>
+            <label class="field"><span>Temperatura esperada (°C)</span><input type="number" id="fTemp" step="0.1" value="12.5" required></label>
+            <label class="field"><span>Lluvia esperada (mm)</span><input type="number" id="fLluvia" step="0.1" min="0" value="0" required></label>
+            <label class="field"><span>¿Es feriado?</span><select id="fFeriado"><option value="0">No</option><option value="1">Sí</option></select></label>
+            <div class="field field-btn"><button type="submit" class="btn btn-primary btn-block" id="btnPron">🔮 Generar Pronóstico</button></div>
+          </form>
+          <div id="alertPron" class="alert" hidden></div>
+        </div>
+
+        <div id="resPronCard" class="card result-glow" hidden>
+          <div class="result-grid">
+            <div>
+              <span class="k-label">Demanda Pronosticada</span>
+              <div class="big-num" id="pronValor">0 m³</div>
+              <p class="muted" id="pronDetalle"></p>
+            </div>
+            <div class="result-stats" id="pronStats"></div>
+          </div>
+          <div class="btn-group" style="margin-top:16px;justify-content:flex-start">
+            <button type="button" class="btn btn-success btn-sm" id="btnGuardarPronSupa">☁️ Guardar pronóstico en Supabase</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnHablarPron">🔊 Escuchar análisis con el robot</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: RETROPRUEBA -->
+      <section class="tab-panel" id="tab-retroprueba">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Evaluación del modelo (Retroprueba)</h3>
+              <p class="muted">Compara el modelo IA contra la demanda real y la línea base de persistencia (ayer).</p>
+            </div>
+            <div class="inline-controls">
+              <label class="inline-field">Últimos N días: <input type="number" id="nDias" value="90" min="7" max="1000" step="1"></label>
+              <button type="button" class="btn btn-primary" id="btnBack">▶ Ejecutar</button>
+              <button type="button" class="btn btn-ghost" id="btnExportBack" disabled>↓ Exportar CSV</button>
+            </div>
+          </div>
+          <div class="progress-wrap" id="progBack" hidden><div class="progress-bar" id="barBack"></div></div>
+          <div id="alertBack" class="alert" hidden></div>
+        </div>
+
+        <div id="panelBack" hidden>
+          <div class="verdict-banner" id="veredictoBack"></div>
+          <div class="kpi-grid" id="kpisBack"></div>
+          <div class="card">
+            <h3>Comparativa: Real vs. Pronóstico IA vs. Persistencia</h3>
+            <div class="chart-legend">
+              <span class="lg-dot blue"></span> Real (m³)
+              <span class="lg-dot emerald" style="margin-left:14px"></span> Pronóstico IA (m³)
+              <span class="lg-dot amber" style="margin-left:14px"></span> Persistencia ayer (m³)
+            </div>
+            <div class="chart-box" id="chartBack"></div>
+          </div>
+          <div class="card">
+            <h3>Detalle por día</h3>
+            <div class="table-wrap" id="tablaBack"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SUPABASE CLOUD -->
+      <section class="tab-panel" id="tab-supabase">
+        <div class="two-col">
+          <div class="card">
+            <h3>Conexión directa con Supabase</h3>
+            <p class="muted">Pega tu <strong>Project URL</strong> y tu <strong>Anon Public Key</strong>. Al guardar, la página se conecta automáticamente cada vez que la abres.</p>
+            <label class="field"><span>Supabase Project URL</span><input type="url" id="supaUrl" placeholder="https://tu-proyecto.supabase.co"></label>
+            <label class="field" style="margin-top:12px"><span>Supabase Anon Public Key</span><input type="password" id="supaKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></label>
+            <div class="btn-group" style="margin-top:16px;justify-content:flex-start">
+              <button type="button" class="btn btn-primary" id="btnConectarSupa">💾 Guardar y Conectar</button>
+              <button type="button" class="btn btn-ghost" id="btnVerHistorialSupa">↻ Ver historial</button>
+              <button type="button" class="btn btn-ghost" id="btnCopiarSql">📋 Copiar SQL</button>
+            </div>
+            <div id="alertSupa" class="alert" hidden></div>
+            <details class="sql-box">
+              <summary>Ver SQL para crear las tablas en Supabase</summary>
+              <pre id="sqlCode"><code>create table if not exists demanda_agua (
+  fecha date primary key,
+  demanda_m3 numeric not null,
+  temp_c numeric not null,
+  lluvia_mm numeric not null,
+  feriado int not null default 0
+);
+create table if not exists pronosticos (
+  id bigint generated always as identity primary key,
+  fecha date not null,
+  demanda_pred_m3 numeric not null,
+  temp_c numeric,
+  lluvia_mm numeric,
+  feriado int,
+  motor text,
+  creado_en timestamptz default now()
+);</code></pre>
+            </details>
+          </div>
+
+          <div class="card">
+            <h3>Historial de Pronósticos Guardados</h3>
+            <p class="muted">Últimos pronósticos almacenados en la tabla <code>pronosticos</code>.</p>
+            <div id="historialSupaWrap" class="empty-box">Conecta Supabase y presiona «Ver historial».</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: CONFIGURACIÓN -->
+      <section class="tab-panel" id="tab-config">
+        <div class="card">
+          <h3>Servicio del Modelo (FastAPI / Docker)</h3>
+          <p class="muted">Elige un preset rápido o escribe la URL de tu backend. En GitHub Pages te recomendamos <strong>demo</strong> para evitar errores 405.</p>
+          <div class="btn-group" style="justify-content:flex-start;margin:14px 0">
+            <button type="button" class="btn btn-success btn-sm preset-api" data-url="demo">✨ Modo Demo Inteligente (GitHub Pages)</button>
+            <button type="button" class="btn btn-dark btn-sm preset-api" data-url="/api">🛡 servidor_web.py (/api)</button>
+            <button type="button" class="btn btn-dark btn-sm preset-api" data-url="http://127.0.0.1:8000">🐳 Docker Local (:8000)</button>
+          </div>
+          <div class="form-grid" style="grid-template-columns: 1fr auto">
+            <label class="field"><span>URL del servicio del modelo</span><input type="text" id="apiUrl" value="demo" placeholder="demo  |  /api  |  http://127.0.0.1:8000"></label>
+            <div class="field field-btn"><button type="button" class="btn btn-primary" id="btnGuardarApi">Aplicar URL</button></div>
+          </div>
+          <div class="info-strip" style="margin-top:14px">
+            <strong>Tip:</strong> Puedes decirle al robot <em>«cambia a modo claro»</em>, <em>«ejemplo al azar»</em>, <em>«cambia avatar»</em> o <em>«abre Supabase»</em>.
+          </div>
+          <div id="alertConfig" class="alert" hidden></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      Datos sintéticos de demostración · No apto para decisiones operativas reales · Sector B, Chilca — IA II UPLA 2026-II
+    </footer>
   </div>
-</header>
+</div>
 
-<main>
-  <div id="avisoModo" class="banner info" hidden></div>
-
-  <!-- 1 -->
-  <section class="card" aria-labelledby="t1">
-    <div class="card-cab"><span class="num">1</span><div><h2 id="t1">Cargar base de datos</h2>
-      <p class="sub">CSV con <code>fecha, demanda_m3, temp_c, lluvia_mm, feriado</code> · un registro por día · mínimo 29 días · máx. 5 MB.</p></div></div>
-
-    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Soltar o elegir un archivo CSV">
-      <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <p><b>Arrastra tu archivo .csv aquí</b> o <button type="button" class="link" id="btnElegir">elígelo en tu equipo</button></p>
-      <input type="file" id="archivo" accept=".csv,text/csv" hidden>
-    </div>
-
-    <div class="fila ejemplos">
-      <label>…o prueba con un ejemplo gratuito
-        <select id="selEjemplo">
-          <option value="ejemplo_1_sectorB_completo_2021_2025.csv">Sector B completo 2021–2025 (1 826 días)</option>
-          <option value="ejemplo_2_ultimos_180_dias.csv">Últimos 180 días</option>
-          <option value="ejemplo_3_con_huecos_y_cortes.csv">Con huecos y cortes de suministro</option>
-          <option value="ejemplo_4_punto_y_coma.csv">Formato Excel (; y coma decimal)</option>
-        </select></label>
-      <button type="button" class="sec" id="btnEjemplo">Cargar ejemplo</button>
-      <a class="btn sec" id="lnkEjemplo" href="ejemplos/ejemplo_1_sectorB_completo_2021_2025.csv" download>Descargar este ejemplo</a>
-    </div>
-
-    <div id="msgDatos" role="status"></div>
-    <div id="kpisDatos" class="kpis" hidden></div>
-    <div id="boxHist" hidden>
-      <div class="leyenda" id="legHist"></div>
-      <div class="grafico" id="gHist"></div>
-    </div>
-  </section>
-
-  <!-- 2 -->
-  <section class="card" aria-labelledby="t2">
-    <div class="card-cab"><span class="num">2</span><div><h2 id="t2">Pronóstico del día siguiente</h2>
-      <p class="sub">Usa los últimos 28 días de la base cargada. Indica el clima esperado para el día a pronosticar.</p></div></div>
-    <form class="fila" id="formPron" novalidate>
-      <label>Fecha<input type="date" id="fFecha" required></label>
-      <label>Temperatura (°C)<input type="number" id="fTemp" step="0.1" min="-20" max="50" value="12" required></label>
-      <label>Lluvia (mm)<input type="number" id="fLluvia" step="0.1" min="0" max="500" value="0" required></label>
-      <label>Feriado<select id="fFeriado"><option value="0">No</option><option value="1">Sí</option></select></label>
-      <button type="submit" id="btnPron" disabled>Pronosticar</button>
-    </form>
-    <div id="resPron" role="status"></div>
-  </section>
-
-  <!-- 3 -->
-  <section class="card destacada" aria-labelledby="t3">
-    <div class="card-cab"><span class="num">3</span><div><h2 id="t3">Evaluar el modelo sobre tu base (retroprueba)</h2>
-      <p class="sub">Predice los últimos <b>N</b> días de la base cargada y los compara con lo observado y con la línea base de <b>persistencia</b> (la demanda de ayer).</p></div></div>
-
-    <form class="fila" id="formBack" novalidate>
-      <label>Últimos N días<input type="number" id="nDias" value="90" min="1" max="1000" step="1" inputmode="numeric"></label>
-      <div class="atajos" aria-label="Atajos">
-        <button type="button" class="chip" data-n="30">30</button>
-        <button type="button" class="chip" data-n="90">90</button>
-        <button type="button" class="chip" data-n="180">180</button>
+<!-- ROBOT ASISTENTE DE VOZ FLOTANTE -->
+<div class="bot-widget" id="botWidget">
+  <div class="bot-panel" id="botPanel" hidden>
+    <div class="bot-head">
+      <button type="button" class="bot-avatar-sm" id="botAvatarBtn" title="Cambiar estilo de robot">🤖</button>
+      <div>
+        <strong>AquaBot Asistente</strong>
+        <span>Voz y control en vivo</span>
       </div>
-      <button type="submit" id="btnBack" disabled>Ejecutar retroprueba</button>
-      <button type="button" class="sec" id="btnCsv" disabled>Descargar resultados (.csv)</button>
-    </form>
-
-    <div class="progreso" id="progreso" hidden><div class="barra" id="barra"></div></div>
-    <div id="msgBack" role="status"></div>
-
-    <div id="resBack" hidden>
-      <div class="veredicto" id="veredicto"></div>
-      <div class="kpis" id="kpisBack"></div>
-      <div class="comparacion" id="comparacion"></div>
-      <div class="leyenda" id="legBack"></div>
-      <div class="grafico" id="gBack"></div>
-      <h3>Detalle por día</h3>
-      <div class="tabla-caja" id="tablaBack"></div>
-      <p class="nota" id="notaTabla"></p>
+      <button type="button" class="bot-close" id="botClose" aria-label="Cerrar asistente">✕</button>
     </div>
-  </section>
-
-  <section class="card seguridad" aria-labelledby="t4">
-    <h2 id="t4">Seguridad de esta página</h2>
-    <ul>
-      <li>Tus datos se procesan en tu navegador; solo los 28 días necesarios viajan al modelo local.</li>
-      <li>Sin librerías externas ni CDN: gráficos propios, política CSP estricta.</li>
-      <li>El servidor solo expone 3 rutas del modelo, limita el tamaño de la petición y atiende solo a localhost.</li>
-      <li>Todo texto de tu archivo se muestra como texto, nunca como HTML.</li>
-    </ul>
-  </section>
-
-  <p class="aviso">Datos sintéticos: no sirven para decisiones reales. La retroprueba <b>no es la nota del proyecto</b>: el modelo v2 ya entrenó hasta 2025-12-31 y el modo demostración no es la GRU.</p>
-</main>
+    <div class="bot-messages" id="botMessages">
+      <div class="msg bot">¡Hola! Soy <strong>AquaBot</strong>. Puedo explicarte tus datos, elegir un ejemplo al azar, cambiar el tema o hablar en voz alta. ¿Qué hacemos?</div>
+    </div>
+    <div class="bot-chips">
+      <button type="button" class="chip" data-q="resumen">Resumen de datos</button>
+      <button type="button" class="chip" data-q="azar">Ejemplo al azar</button>
+      <button type="button" class="chip" data-q="pronostico">Pronosticar</button>
+      <button type="button" class="chip" data-q="tema">Cambiar tema</button>
+      <button type="button" class="chip" data-q="supabase">Estado Supabase</button>
+    </div>
+    <form class="bot-form" id="botForm">
+      <input type="text" id="botInput" placeholder="Habla o escribe un comando..." autocomplete="off">
+      <button type="button" id="botMic" title="Hablar por micrófono" aria-label="Micrófono">🎤</button>
+      <button type="submit" id="botSend" aria-label="Enviar">➤</button>
+    </form>
+  </div>
+  <button type="button" class="bot-fab" id="botFab" aria-label="Abrir asistente robot AquaBot">
+    <span class="bot-pulse"></span>
+    <span class="bot-icon" id="botFabIcon">🤖</span>
+  </button>
+</div>
 
 <script src="static/app.js"></script>
 </body>
